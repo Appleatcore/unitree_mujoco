@@ -1,0 +1,6 @@
+<mujoco model="go2w scene with height gate">
+  <include file="scene.xml"/>
+  <worldbody>
+    <include file="../common/height_gate_40cm.xml"/>
+  </worldbody>
+</mujoco>
