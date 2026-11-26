@@ -15,7 +15,7 @@ enable_elastic_band: 0 # Virtual spring band, used for lifting h1
 
 # ROS2 Publishers (optional)
 enable_ray_array: true  # Enable raycaster publisher
-enable_odom: false      # Enable odometry publisher
+enable_odom: true       # Enable odometry publisher
 
 # External Odometry Subscriber (optional, for controlling robot base pose)
 enable_odom_sub: false              # Enable external odometry subscriber

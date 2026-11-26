@@ -1,0 +1,13 @@
+<mujocoinclude>
+  <!-- Drive along X through the opening, centered at y=-8 m.
+       Clear height 0.45 m, clear width 1.20 m, depth 0.60 m.
+       All three boxes are static collision geometry; the scene floor remains. -->
+  <body name="height_gate_40cm" pos="0.8 -8 0">
+    <geom name="height_gate_40cm_left" type="box" pos="0 0.65 0.225"
+          size="0.3 0.05 0.225" group="0" contype="1" conaffinity="1" rgba="0.95 0.65 0.10 1"/>
+    <geom name="height_gate_40cm_right" type="box" pos="0 -0.65 0.225"
+          size="0.3 0.05 0.225" group="0" contype="1" conaffinity="1" rgba="0.95 0.65 0.10 1"/>
+    <geom name="height_gate_40cm_beam" type="box" pos="0 0 0.525"
+          size="0.3 0.7 0.075" group="0" contype="1" conaffinity="1" rgba="0.95 0.65 0.10 1"/>
+  </body>
+</mujocoinclude>
