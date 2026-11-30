@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -eo pipefail
+
+profile_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+build_dir="$profile_dir/../build_a2"
+scene="$build_dir/scene_stairs.xml"
+if [[ ! -x "$build_dir/unitree_mujoco" || ! -r "$scene" ]]; then
+    printf 'Build the A2 simulator and generate %s as described in A2_WORKFLOW.md.\n' "$scene" >&2
+    exit 1
+fi
+
+source /opt/ros/jazzy/setup.bash
+export ROS_DOMAIN_ID=88 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
+unset ROS_STATIC_PEERS
+exec "$build_dir/unitree_mujoco" --config "$profile_dir/config.yaml" -s "$scene"

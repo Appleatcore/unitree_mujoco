@@ -1,0 +1,20 @@
+robot: a2
+robot_scene: scene.xml
+domain_id: 87
+interface: lo
+use_joystick: 0
+joystick_type: xbox
+joystick_device: /dev/input/js0
+joystick_bits: 16
+print_scene_information: 0
+enable_elastic_band: 0
+
+enable_ray_array: true
+enable_gridmap: true
+show_heightmap_samples: true
+enable_odom: true
+publisher_frequency: 50.0
+raycaster_sensors:
+  height_scan:
+    output_format: pointcloud
+    replace_nan: ""

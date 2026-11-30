@@ -40,6 +40,7 @@
 #include <rclcpp/rclcpp.hpp>
 #include "raycaster_publisher.h"
 #include "gridmap_publisher.h"
+#include "heightmap_viewer.h"
 #include "odom_publisher.h"
 #include "odom_subscriber.h"
 #endif
@@ -753,7 +754,14 @@ void *UnitreeSdk2BridgeThread(void *arg)
   }
   
   std::unique_ptr<UnitreeSDK2BridgeBase> interface = nullptr;
-  if (m->nu > NUM_MOTOR_IDL_GO) {
+  if (param::config.robot == "a2") {
+    using A2Bridge = RobotBridge<unitree::robot::g1::subscription::LowCmd, unitree::robot::g1::publisher::LowState>;
+    if (m->nu != 12) {
+      std::cerr << "The A2 simulation expects exactly 12 motor actuators." << std::endl;
+      std::exit(EXIT_FAILURE);
+    }
+    interface = std::make_unique<A2Bridge>(m, d);
+  } else if (m->nu > NUM_MOTOR_IDL_GO) {
     interface = std::make_unique<G1Bridge>(m, d);
   } else {
     interface = std::make_unique<Go2Bridge>(m, d);
@@ -831,15 +839,22 @@ int main(int argc, char **argv)
 
   // Load simulation configuration
   std::filesystem::path proj_dir = std::filesystem::path(getExecutableDir()).parent_path();
-  param::config.load_from_yaml(proj_dir / "config.yaml");
-  param::helper(argc, argv);
+  param::helper(argc, argv, proj_dir / "config.yaml");
+  if (param::config.robot == "a2" && param::config.interface != "lo") {
+    std::cerr << "Use loopback (-n lo) for the A2 simulation." << std::endl;
+    return EXIT_FAILURE;
+  }
   if(param::config.robot_scene.is_relative()) {
     param::config.robot_scene = proj_dir.parent_path() / "unitree_robots" / param::config.robot / param::config.robot_scene;
   }
 
 #ifdef ENABLE_ROS2
   // Initialize ROS2
-  rclcpp::init(0, nullptr);
+  // Let Ctrl+C terminate the A2-only simulator process without shutting down
+  // ROS while its physics thread is still publishing.
+  const auto ros_signals = param::config.robot == "a2" ? rclcpp::SignalHandlerOptions::None
+                                                      : rclcpp::SignalHandlerOptions::All;
+  rclcpp::init(0, nullptr, rclcpp::InitOptions(), ros_signals);
   raycaster_node = std::make_shared<rclcpp::Node>("raycaster_publisher");
   
   // Initialize raycaster publisher with configured format
@@ -910,9 +925,25 @@ int main(int argc, char **argv)
 #endif
 
   // simulate object encapsulates the UI
+  std::unique_ptr<mj::GlfwAdapter> viewer;
+#ifdef ENABLE_ROS2
+  HeightmapViewer* heightmap_viewer = nullptr;
+  if (param::config.show_heightmap_samples) {
+    auto adapter = std::make_unique<HeightmapViewer>();
+    heightmap_viewer = adapter.get();
+    viewer = std::move(adapter);
+  }
+#endif
+  if (!viewer) {
+    viewer = std::make_unique<mj::GlfwAdapter>();
+  }
   auto sim = std::make_unique<mj::Simulate>(
-    std::make_unique<mj::GlfwAdapter>(),
-    &cam, &opt, &pert, /* is_passive = */ false);
+    std::move(viewer), &cam, &opt, &pert, /* is_passive = */ false);
+#ifdef ENABLE_ROS2
+  if (heightmap_viewer) {
+    heightmap_viewer->Enable(sim->scn);
+  }
+#endif
 
   std::thread unitree_thread(UnitreeSdk2BridgeThread, nullptr);
 

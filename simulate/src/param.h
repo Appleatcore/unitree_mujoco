@@ -34,6 +34,7 @@ inline struct SimulationConfig
     std::string odom_sub_tf_source_frame = "odom";
     std::string odom_sub_tf_target_frame = "base_link";
     bool enable_gridmap = false;
+    bool show_heightmap_samples = false;
     bool enable_depth_visualizer = false;
     
     // Raycaster default output format: "pointcloud" or "array"
@@ -97,6 +98,9 @@ inline struct SimulationConfig
             }
             if (cfg["enable_gridmap"]) {
                 enable_gridmap = cfg["enable_gridmap"].as<bool>();
+            }
+            if (cfg["show_heightmap_samples"]) {
+                show_heightmap_samples = cfg["show_heightmap_samples"].as<bool>();
             }
             if (cfg["enable_depth_visualizer"]) {
                 enable_depth_visualizer = cfg["enable_depth_visualizer"].as<bool>();
@@ -170,11 +174,12 @@ inline struct SimulationConfig
 namespace po = boost::program_options;
 
 //※ This function must be called at the beginning of main() function
-inline po::variables_map helper(int argc, char** argv)
+inline po::variables_map helper(int argc, char** argv, const std::filesystem::path& default_config)
 {
     po::options_description desc("Unitree Mujoco");
     desc.add_options()
         ("help,h", "Show help message")
+        ("config,c", po::value<std::filesystem::path>()->default_value(default_config), "Simulator YAML configuration")
         ("domain_id,i", po::value<int>(&config.domain_id), "DDS domain ID; -i 0")
         ("network,n", po::value<std::string>(&config.interface), "DDS network interface; -n eth0")
         ("robot,r", po::value<std::string>(&config.robot), "Robot type; -r go2")
@@ -183,13 +188,14 @@ inline po::variables_map helper(int argc, char** argv)
 
     po::variables_map vm;
     po::store(po::parse_command_line(argc, argv, desc), vm);
-    po::notify(vm);
     
     if (vm.count("help"))
     {
         std::cout << desc << std::endl;
         exit(0);
     }
+    config.load_from_yaml(vm["config"].as<std::filesystem::path>());
+    po::notify(vm);
 
     return vm;
 }
